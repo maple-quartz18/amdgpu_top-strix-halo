@@ -26,6 +26,7 @@ pub struct AppAmdgpuTopStat {
     pub vram_usage: VramUsage,
     pub sensors: Option<Sensors>,
     pub metrics: Option<GpuMetrics>,
+    pub halo: Option<crate::halo::Halo>,
     pub activity: GpuActivity,
     pub fdinfo: FdInfoStat,
     pub xdna_fdinfo: XdnaFdInfoStat,
@@ -126,7 +127,9 @@ impl AppAmdgpuTop {
         let memory_error_count = RasErrorCount::get_from_sysfs_with_ras_block(&sysfs_path, RasBlock::UMC).ok();
 
         let sensors = Sensors::new(&amdgpu_dev, &pci_bus, &ext_info);
-        let metrics = GpuMetrics::get_from_sysfs_path(&device_path.sysfs_path).ok();
+        let raw = GpuMetrics::get_raw_from_sysfs_path(&device_path.sysfs_path).ok();
+        let metrics = raw.as_deref().map(GpuMetrics::from_raw);
+        let halo = raw.as_deref().and_then(|r| crate::halo::Halo::collect(r, None, &device_path.sysfs_path));
         let activity = GpuActivity::get(&sysfs_path, asic_name);
 
         let arc_pcie_bw = if opt.pcie_bw {
@@ -208,6 +211,7 @@ impl AppAmdgpuTop {
                 vram_usage,
                 sensors,
                 metrics,
+                halo,
                 activity,
                 fdinfo,
                 xdna_fdinfo,
@@ -333,11 +337,15 @@ impl AppAmdgpuTop {
             }
 
             self.stat.metrics = None;
+            self.stat.halo = None;
             return;
         };
 
         if self.device_info.supports_gpu_metrics {
-            self.stat.metrics = GpuMetrics::get_from_sysfs_path(&self.device_info.sysfs_path).ok();
+            let path = &self.device_info.sysfs_path;
+            let raw = GpuMetrics::get_raw_from_sysfs_path(path).ok();
+            self.stat.metrics = raw.as_deref().map(GpuMetrics::from_raw);
+            self.stat.halo = raw.as_deref().and_then(|r| crate::halo::Halo::collect(r, self.stat.halo.as_ref(), path));
         }
 
         {

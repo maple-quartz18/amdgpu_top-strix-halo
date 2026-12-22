@@ -22,7 +22,7 @@ fn main() {
         String::new()
     };
     let debug = if cfg!(debug_assertions) { " (debug build)" } else { "" };
-    let title = format!("{BASE}{head_id}{debug}");
+    let title = format!("{BASE}-strix-halo{head_id}{debug}");
 
     println!("cargo:rustc-env=TITLE={title}");
 }

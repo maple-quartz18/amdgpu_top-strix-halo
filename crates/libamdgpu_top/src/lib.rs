@@ -215,3 +215,5 @@ impl GetNpuMetrics for GpuMetrics {
         })
     }
 }
+
+pub mod halo;

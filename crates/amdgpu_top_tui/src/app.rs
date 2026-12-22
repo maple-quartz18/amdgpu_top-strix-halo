@@ -292,6 +292,11 @@ impl TuiApp {
             self.layout.gpu_metrics_view.text.clear();
         }
 
+        if let Some(halo) = &self.app_amdgpu_top.stat.halo {
+            use std::fmt::Write;
+            let _ = write!(self.layout.gpu_metrics_view.text.buf, "{halo}");
+        }
+
         if !self.no_pc {
             self.layout.grbm_view.set_value(&self.app_amdgpu_top.stat.grbm);
             self.layout.grbm2_view.set_value(&self.app_amdgpu_top.stat.grbm2);

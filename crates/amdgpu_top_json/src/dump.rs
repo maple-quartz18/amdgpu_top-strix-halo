@@ -28,11 +28,14 @@ pub fn drm_info_json(device_path_list: &[DevicePath]) {
 
 pub fn gpu_metrics_json(_title: &str, device_path_list: &[DevicePath]) {
     let vec_metrics_json: Vec<Value> = device_path_list.iter().filter_map(|device_path| {
-        let metrics = GpuMetrics::get_from_sysfs_path(&device_path.sysfs_path).ok()?.json();
+        let raw = GpuMetrics::get_raw_from_sysfs_path(&device_path.sysfs_path).ok()?;
+        let metrics = GpuMetrics::from_raw(&raw).json();
+        let halo = libamdgpu_top::halo::Halo::collect(&raw, None, &device_path.sysfs_path);
 
         Some(json!({
             "device_path": device_path.json(),
             "gpu_metrics": metrics,
+            "strix_halo": halo.as_ref().map(crate::output_json::halo_json),
         }))
     }).collect();
 
@@ -251,6 +254,7 @@ impl JsonInfo for AppAmdgpuTop {
             // "fdinfo": self.stat.fdinfo.json(),
             "gpu_metrics": self.stat.metrics.as_ref().map(|m| m.json()),
             "gpu_activity": self.stat.activity.json(),
+            "strix_halo": self.stat.halo.as_ref().map(crate::output_json::halo_json),
             "npu_metrics": self.stat.metrics.as_ref().and_then(|m| m.get_npu_metrics()).map(|nm| nm.json()),
         })
     }

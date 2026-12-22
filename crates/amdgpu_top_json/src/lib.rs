@@ -246,6 +246,7 @@ impl JsonDeviceInfo {
             "Total fdinfo": proc_usage.usage_json(has_vcn, has_vcn_unified, has_vpe),
             "gpu_metrics": self.app.stat.metrics.as_ref().map(|m| m.json()),
             "gpu_activity": self.app.stat.activity.json(),
+            "strix_halo": self.app.stat.halo.as_ref().map(crate::output_json::halo_json),
             "npu_metrics": self.app.stat.metrics.as_ref().and_then(|m| m.get_npu_metrics()).map(|nm| nm.json()),
         })
     }

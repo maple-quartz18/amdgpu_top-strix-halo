@@ -774,6 +774,11 @@ impl MyApp {
     }
 
     pub fn egui_gpu_metrics(&self, ui: &mut egui::Ui) {
+        if let Some(halo) = &self.buf_data.stat.halo {
+            ui.collapsing("Strix Halo telemetry", |ui| {
+                ui.monospace(halo.to_string());
+            });
+        }
         let Some(metrics) = &self.buf_data.stat.metrics else { return };
         let Some(header) = metrics.get_header() else { return };
 

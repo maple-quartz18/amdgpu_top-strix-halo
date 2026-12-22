@@ -627,3 +627,38 @@ impl OutputJson for NpuMetrics {
         m.into()
     }
 }
+
+pub fn halo_json(halo: &libamdgpu_top::halo::Halo) -> Value {
+    use libamdgpu_top::halo::{Change, NAMES, Rt2};
+    let counters: Vec<_> = NAMES.iter().enumerate().map(|(i, name)| {
+        let (status, delta) = match halo.changes[i] {
+            Change::Invalid => ("invalid", None),
+            Change::Initial => ("initial", None),
+            Change::Unchanged => ("unchanged", Some(0)),
+            Change::Delta(n) => ("delta", Some(n)),
+            Change::WrapCandidate(n) => ("wrap_candidate", Some(n)),
+            Change::Reset => ("reset", None),
+            Change::BackwardUnknown => ("backward_unknown", None),
+        };
+        json!({"name": name, "raw": halo.counters[i], "status": status, "delta_raw": delta})
+    }).collect();
+    let rt2 = match halo.rt2 {
+        Rt2::Sample { pm_gfx_mhz, raw_54c, raw_a34, raw_a38, after_metrics_us } =>
+            json!({"status":"ok", "version":"0x64020C", "bytes":4136, "pm_gfx_mhz":pm_gfx_mhz,
+                "raw_0x54c":raw_54c, "raw_0xa34":raw_a34, "raw_0xa38":raw_a38,
+                "capture_completed_after_metrics_us":after_metrics_us}),
+        Rt2::Disabled => json!({"status":"disabled"}),
+        Rt2::PermissionDenied => json!({"status":"permission_denied"}),
+        Rt2::Unavailable => json!({"status":"unavailable"}),
+        Rt2::Invalid => json!({"status":"invalid"}),
+        Rt2::IoError => json!({"status":"io_error"}),
+    };
+    json!({
+        "format": "3.0", "raw_bytes": halo.raw, "clock_ns": halo.clock_ns,
+        "gfx_power_mw": halo.gfx_mw, "apu_power_mw": halo.apu_mw,
+        "core_c0_percent": halo.c0_percent,
+        "uma_dram_read_mb_s": halo.dram_read_mb_s, "uma_dram_write_mb_s": halo.dram_write_mb_s,
+        "cpu_limit_mhz": halo.cpu_max_mhz, "gfx_limit_mhz": halo.gfx_max_mhz,
+        "filter_us": halo.alpha_us, "throttle_residency": counters, "rt2": rt2
+    })
+}
